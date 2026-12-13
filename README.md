@@ -2,6 +2,11 @@
 
 CSV agregados del [Observatorio de contratación pública](https://nicolasforero.pages.dev) que alimentan el tablero de Power BI. Se reemplazan cada día en el release [`datos`](https://github.com/Forero25/observatorio-secop-datos/releases/tag/datos).
 
+**Artículos del observatorio:**
+
+- [Cómo compran los municipios: un observatorio diario de SECOP II](https://nicolasforero.pages.dev/escritos/observatorio-secop/) · [English](https://nicolasforero.pages.dev/en/writing/secop-observatory/)
+- [Un tablero de Power BI que se puede auditar, con pronóstico en R](https://nicolasforero.pages.dev/escritos/tablero-power-bi/) · [English](https://nicolasforero.pages.dev/en/writing/power-bi-dashboard/)
+
 Los genera el pipeline del observatorio (ingesta de SECOP II, modelos en dbt y pronóstico en R) y los sube aquí su flujo diario. Este repositorio no tiene código: solo los datos publicados.
 
 ## Qué hay
