@@ -1,0 +1,25 @@
+name: Validar el release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "47 12 * * *"   # 7:47 a. m. en Bogotá, después del flujo diario del observatorio (4:17 a. m.)
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pandas pytest
+      - name: Pruebas del validador con datos sintéticos
+        run: python -m pytest -q tests
+      - name: Descargar el release datos
+        run: gh release download datos -R "$GITHUB_REPOSITORY" -p "*.csv" -D /tmp/datos
+      - name: Validar
+        run: python validar.py /tmp/datos
