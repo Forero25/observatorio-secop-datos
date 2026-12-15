@@ -35,7 +35,7 @@ Ningún archivo trae nombres, documentos ni seudónimos de contratistas: solo co
 
 - **No traen el valor de los contratos.** La fuente tiene errores de digitación en el valor que este proyecto no ha depurado, así que solo se publican conteos. Las cifras por valor que publica el sitio salen de otro cálculo, con topes explícitos para los errores.
 - **No cubren toda la contratación pública.** Solo SECOP II: lo que se registra en SECOP I o en otras plataformas no aparece, y el uso de SECOP II crece cada año, así que los conteos de años distintos no son del todo comparables.
-- **No tienen el mes en curso completo.** Los contratos se agrupan por mes de firma y el último mes siempre está a medias hasta que se firman contratos del siguiente (`completo` en `serie_mensual.csv`; la fecha de corte está en `metadatos.csv`).
+- **No tienen el mes en curso completo, y el último mes cerrado todavía puede crecer.** Los contratos se agrupan por mes de firma y `completo` en `serie_mensual.csv` solo dice que ya hay contratos firmados en un mes posterior. Muchos contratos llegan a datos.gov.co con días de retraso: el 15 de diciembre de 2026, la fuente tenía firmas solo hasta el 7 de diciembre. Ese mismo día se corrigió la ingesta del observatorio, que no estaba recogiendo esos contratos tardíos desde el 16 de noviembre, y noviembre de 2026 pasó de 33.720 a 63.011 contratos. La fecha de corte y la última firma están en `metadatos.csv`.
 - **No identifican a nadie.** No hay nombres, documentos ni seudónimos de contratistas, y los indicadores no son acusaciones contra ninguna entidad.
 - **No guardan historia.** Cada día el release se reemplaza; para comparar cortes hay que descargar y guardar las versiones por cuenta propia.
 
