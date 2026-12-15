@@ -5,7 +5,8 @@ Uso: python validar.py CARPETA   (la carpeta con los CSV descargados del release
 Errores (el flujo falla): falta un archivo o cambian sus columnas, aparece una columna que no está en la lista
 permitida (así nunca se cuela un dato de contratistas), un identificador de los hechos no existe en su dimensión,
 hay conteos no positivos, la serie mensual no cuadra con los hechos, hay un mes abierto antes de uno cerrado, los
-intervalos del pronóstico están al revés o el corte tiene más de DIAS_MAXIMOS días.
+intervalos del pronóstico están al revés, el pronóstico no parte de los mismos meses cerrados de la serie o no cubre
+los HORIZONTE meses siguientes, o el corte tiene más de DIAS_MAXIMOS días.
 
 Avisos (el flujo sigue): uno de los MESES_RECIENTES últimos meses marcados como completos tiene menos de
 UMBRAL_INTERANUAL del mismo mes del año anterior. Suele ser contratación que todavía no llegó a la fuente, no una caída
@@ -42,6 +43,7 @@ TIPOS_PROVEEDOR = {"Persona natural", "Persona jurídica u otro"}
 DIAS_MAXIMOS = 3
 UMBRAL_INTERANUAL = 0.6
 MESES_RECIENTES = 2
+HORIZONTE = 12
 
 
 def _verdad(s: pd.Series) -> pd.Series:
@@ -107,6 +109,15 @@ def validar(carpeta: pathlib.Path, hoy: dt.date | None = None) -> tuple[list[str
         p = d[nombre].dropna(subset=[medio])
         if not ((p[bajo] <= p[medio]) & (p[medio] <= p[alto])).all():
             errores.append(f"{nombre}: intervalos al revés")
+
+    pr = d["pronostico.csv"].assign(fecha=lambda x: pd.to_datetime(x["fecha"]))
+    obs, fut = pr[pr["tipo"] == "observado"], pr[pr["tipo"] == "pronostico"]
+    cerr = s[s["completo"]].set_index("fecha")["contratos"]
+    if not obs.set_index("fecha")["observado"].equals(cerr.reindex(obs["fecha"]).astype(obs["observado"].dtype)):
+        errores.append("pronostico.csv: lo observado no coincide con los meses cerrados de serie_mensual")
+    if len(obs) and (len(fut) != HORIZONTE or fut["fecha"].iloc[0] != obs["fecha"].max() + pd.DateOffset(months=1)
+                     or not (fut["fecha"].diff().dropna().dt.days.between(28, 31)).all()):
+        errores.append(f"pronostico.csv: no son {HORIZONTE} meses seguidos desde el mes siguiente al último observado")
 
     meta = dict(zip(d["metadatos.csv"]["clave"], d["metadatos.csv"]["valor"]))
     try:

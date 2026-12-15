@@ -13,6 +13,15 @@ HOY = dt.date(2026, 12, 15)
 MESES = pd.date_range("2025-01-01", "2026-12-01", freq="MS").strftime("%Y-%m-%d")
 
 
+def pronostico(conteos: dict) -> pd.DataFrame:
+    """Lo observado son los meses cerrados (todos menos el último) y el pronóstico, los 12 meses siguientes."""
+    cerrados = list(conteos)[:-1]
+    futuros = pd.date_range(pd.Timestamp(cerrados[-1]) + pd.DateOffset(months=1), periods=12, freq="MS").strftime("%Y-%m-%d")
+    obs = pd.DataFrame({"fecha": cerrados, "tipo": "observado", "observado": [conteos[m] for m in cerrados]})
+    fut = pd.DataFrame({"fecha": futuros, "tipo": "pronostico", "pronostico": 90.0, "inferior_80": 50.0, "superior_80": 150.0})
+    return pd.concat([obs, fut], ignore_index=True)[["fecha", "tipo", "observado", "pronostico", "inferior_80", "superior_80"]]
+
+
 def release(carpeta: pathlib.Path, conteos=None) -> pathlib.Path:
     conteos = conteos or {m: 100 for m in MESES}
     t = {
@@ -26,8 +35,7 @@ def release(carpeta: pathlib.Path, conteos=None) -> pathlib.Path:
         "modalidad.csv": pd.DataFrame({"id_modalidad": [1], "modalidad": ["Directa"], "grupo_modalidad": ["Directa"], "seleccion": ["Directa"]}),
         "municipio_anio.csv": pd.DataFrame({"id_territorio": [1, 1], "fecha": ["2025-01-01", "2026-01-01"], "contratos": [5, 3],
                                             "proveedores": [2, None], "hhi_proveedores": [0.5, None]}),
-        "pronostico.csv": pd.DataFrame({"fecha": ["2026-11-01", "2027-01-01"], "tipo": ["observado", "pronostico"], "observado": [100, None],
-                                        "pronostico": [None, 90.0], "inferior_80": [None, 50.0], "superior_80": [None, 150.0]}),
+        "pronostico.csv": pronostico(conteos),
         "pronostico_evaluacion.csv": pd.DataFrame({"modelo": ["A"], "predicciones": [1], "mape": [0.1], "mediana_ape": [0.1],
                                                    "cobertura_80": [0.8], "elegido": ["si"]}),
         "pronostico_resumen.csv": pd.DataFrame({"clave": ["total_12_meses"], "valor": [1.0], "texto": [None]}),
@@ -63,7 +71,9 @@ def test_release_sano_no_tiene_errores_ni_avisos(tmp_path):
     (lambda c: editar(c, "serie_mensual.csv", lambda d: d.drop(index=3)), "no son consecutivos"),
     (lambda c: editar(c, "serie_mensual.csv", lambda d: d.assign(completo=["false"] + ["true"] * (len(d) - 2) + ["false"])), "mes abierto antes"),
     (lambda c: editar(c, "municipio_anio.csv", lambda d: d.assign(proveedores=[9, None])), "más proveedores"),
-    (lambda c: editar(c, "pronostico.csv", lambda d: d.assign(inferior_80=[None, 95.0])), "pronostico.csv: intervalos"),
+    (lambda c: editar(c, "pronostico.csv", lambda d: d.assign(inferior_80=d.inferior_80 + 45)), "pronostico.csv: intervalos"),
+    (lambda c: editar(c, "pronostico.csv", lambda d: d.assign(observado=d.observado.where(d.fecha != "2026-10-01", 7))), "no coincide"),
+    (lambda c: editar(c, "pronostico.csv", lambda d: d[d.fecha != "2026-12-01"]), "12 meses seguidos"),
     (lambda c: editar(c, "metadatos.csv", lambda d: d.assign(valor=["2026-12-03", "2026-12-01 06:44 UTC"])), "hace más de 3 días"),
 ])
 def test_cada_problema_da_un_error(tmp_path, romper, mensaje):
